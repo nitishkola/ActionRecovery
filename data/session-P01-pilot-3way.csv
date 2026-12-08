@@ -1,0 +1,16 @@
+participant,session,started,position,condition,roster,task,task_type,target_id,duration_s,wrong_deletions,twin_slip,prevented_by_dialog,dialog_cancels,error_recovery_s,unrecovered_errors,undo_used,re_entered,roster_opened,skipped,satisfaction,confidence,control,visibility,preference_rank
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,1,undo,Roster A,1,delete,112288593,3.19,0,0,0,0,,0,0,0,0,0,7,7,7,7,2
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,1,undo,Roster A,2,delete,112451067,4.64,0,0,0,0,,0,0,0,0,0,7,7,7,7,2
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,1,undo,Roster A,3,delete,112336741,2.92,0,0,0,0,,0,0,0,0,0,7,7,7,7,2
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,1,undo,Roster A,4,restore,112336741,1.30,0,0,0,0,,0,1,0,0,0,7,7,7,7,2
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,1,undo,Roster A,5,delete,112472830,2.52,0,0,0,0,,0,0,0,0,0,7,7,7,7,2
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,2,immediate,Roster B,1,delete,112584210,3.17,0,0,0,0,,0,0,0,0,0,7,7,7,7,3
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,2,immediate,Roster B,2,delete,112617345,2.34,0,0,0,0,,0,0,0,0,0,7,7,7,7,3
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,2,immediate,Roster B,3,delete,112598723,2.42,0,0,0,0,,0,0,0,0,0,7,7,7,7,3
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,2,immediate,Roster B,4,restore,112598723,20.36,0,0,0,0,,0,0,1,0,0,7,7,7,7,3
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,2,immediate,Roster B,5,delete,112612487,3.11,0,0,0,0,,0,0,0,0,0,7,7,7,7,3
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,3,confirm,Roster C,1,delete,112688410,15.26,0,0,0,0,,0,0,0,0,0,7,7,7,7,1
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,3,confirm,Roster C,2,delete,112702563,10.99,0,0,0,0,,0,0,0,0,0,7,7,7,7,1
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,3,confirm,Roster C,3,delete,112715284,10.92,0,0,0,0,,0,0,0,0,0,7,7,7,7,1
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,3,confirm,Roster C,4,restore,112715284,24.04,0,0,0,0,,0,0,1,0,0,7,7,7,7,1
+P01,SMVJPSG7P,2026-10-22T15:47:17.653Z,3,confirm,Roster C,5,delete,112693857,3.95,0,0,0,0,,0,0,0,0,0,7,7,7,7,1

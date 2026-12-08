@@ -1,0 +1,21 @@
+participant,session,started,position,condition,roster,task,task_type,target_id,duration_s,wrong_deletions,twin_slip,prevented_slips,dialog_cancels,guard_shown,guard_switched,error_recovery_s,unrecovered_errors,undo_used,re_entered,roster_opened,skipped,satisfaction,confidence,control,visibility,preference_rank
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,1,guard,Roster A,1,delete,112288593,13.61,0,0,0,0,0,0,,0,0,0,0,0,7,7,7,7,1
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,1,guard,Roster A,2,delete,112451067,45.60,0,0,0,0,1,0,,0,0,0,0,0,7,7,7,7,1
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,1,guard,Roster A,3,delete,112336741,21.70,0,0,0,0,0,0,,0,0,0,0,0,7,7,7,7,1
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,1,guard,Roster A,4,restore,112336741,3.11,0,0,0,0,0,0,,0,1,0,0,0,7,7,7,7,1
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,1,guard,Roster A,5,delete,112472830,5.01,0,0,0,0,0,0,,0,0,0,0,0,7,7,7,7,1
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,2,confirm,Roster B,1,delete,112584210,8.18,0,0,0,0,0,0,,0,0,0,0,0,5,6,3,7,2
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,2,confirm,Roster B,2,delete,112617345,6.12,0,0,0,0,0,0,,0,0,0,0,0,5,6,3,7,2
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,2,confirm,Roster B,3,delete,112598723,9.72,0,0,0,0,0,0,,0,0,0,0,0,5,6,3,7,2
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,2,confirm,Roster B,4,restore,112598723,36.99,0,0,0,0,0,0,,0,0,1,0,0,5,6,3,7,2
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,2,confirm,Roster B,5,delete,112612487,6.25,0,0,0,0,0,0,,0,0,0,0,0,5,6,3,7,2
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,3,undo,Roster C,1,delete,112688410,8.17,0,0,0,0,0,0,,0,0,0,0,0,5,5,5,5,3
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,3,undo,Roster C,2,delete,112702563,21.79,1,1,0,0,0,0,,1,0,0,0,1,5,5,5,5,3
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,3,undo,Roster C,3,delete,112715284,5.75,0,0,0,0,0,0,,0,0,0,0,0,5,5,5,5,3
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,3,undo,Roster C,4,restore,112715284,41.56,0,0,0,0,0,0,,0,0,1,1,0,5,5,5,5,3
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,3,undo,Roster C,5,delete,112693857,5.41,0,0,0,0,0,0,,0,0,0,0,0,5,5,5,5,3
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,4,immediate,Roster D,1,delete,112812950,3.22,0,0,0,0,0,0,,0,0,0,0,0,5,4,4,5,4
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,4,immediate,Roster D,2,delete,112806417,8.70,0,0,0,0,0,0,,0,0,0,0,0,5,4,4,5,4
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,4,immediate,Roster D,3,delete,112795368,3.92,0,0,0,0,0,0,,0,0,0,0,0,5,4,4,5,4
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,4,immediate,Roster D,4,restore,112795368,21.57,0,0,0,0,0,0,,0,0,1,1,0,5,4,4,5,4
+P01,SMWTWOF20,2026-11-23T23:37:30.936Z,4,immediate,Roster D,5,delete,112821634,3.36,0,0,0,0,0,0,,0,0,0,0,0,5,4,4,5,4

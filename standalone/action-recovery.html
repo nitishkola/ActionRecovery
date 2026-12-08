@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
+<title>Action Recovery Study</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a registrar's desk. Slim header carries study progress; the task card sits beside the roster table; the undo toast is pinned to the bottom edge. */
+:root{
+  --paper:#f2f4f2; --surface:#ffffff; --sunken:#e8ecea; --ink:#17201e; --muted:#58655f; --line:#d3dbd7;
+  --accent:#1d6653; --accent-ink:#ffffff; --accent-soft:#d9eae3;
+  --danger:#ad3028; --danger-ink:#ffffff; --danger-soft:#f7e2df;
+  --warn:#8f5c00; --warn-soft:#f5e8cc; --ok:#287237; --ok-soft:#dcefe0;
+  --scrim:rgba(14,22,20,.45); --shadow:0 12px 32px rgba(16,30,26,.16);
+  --toast-bg:#17201e; --toast-fg:#eef3f0; --toast-act:#7fd6b9;
+  --f-display:"Newsreader",Georgia,"Times New Roman",serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#111614; --surface:#19201e; --sunken:#212a27; --ink:#e3ebe7; --muted:#97a59f; --line:#2e3935;
+    --accent:#62c3a4; --accent-ink:#0b1714; --accent-soft:#1d3a31;
+    --danger:#f07d72; --danger-ink:#1d0b09; --danger-soft:#3d1f1c;
+    --warn:#e3ad52; --warn-soft:#3a2e17; --ok:#72c886; --ok-soft:#1c3523;
+    --scrim:rgba(0,0,0,.6); --shadow:0 12px 32px rgba(0,0,0,.5);
+    --toast-bg:#2a3531; --toast-fg:#eef3f0; --toast-act:#7fd6b9;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#111614; --surface:#19201e; --sunken:#212a27; --ink:#e3ebe7; --muted:#97a59f; --line:#2e3935;
+  --accent:#62c3a4; --accent-ink:#0b1714; --accent-soft:#1d3a31;
+  --danger:#f07d72; --danger-ink:#1d0b09; --danger-soft:#3d1f1c;
+  --warn:#e3ad52; --warn-soft:#3a2e17; --ok:#72c886; --ok-soft:#1c3523;
+  --scrim:rgba(0,0,0,.6); --shadow:0 12px 32px rgba(0,0,0,.5);
+  --toast-bg:#2a3531; --toast-fg:#eef3f0; --toast-act:#7fd6b9;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+p{margin:0}
+.mono{font-family:var(--f-mono);font-size:.86em;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:var(--r);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--sunken)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:var(--danger-ink)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);background:var(--sunken)}
+.btn.small{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.del{border:1px solid transparent;background:transparent;color:var(--danger);font-weight:600;font-size:13px;padding:5px 10px;border-radius:6px;cursor:pointer}
+.del:hover{background:var(--danger-soft);border-color:var(--danger)}
+
+/* Header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--surface)}
+.top-in{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.brand b{font-family:var(--f-display);font-size:20px;font-weight:600}
+.brand span{font-size:13px;color:var(--muted)}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.step{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.step.now{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.step.done{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+
+main{max-width:1200px;margin:0 auto;padding-block:24px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.panel h2{font-size:22px}
+.stack{display:grid;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* Home */
+.hero{display:grid;gap:10px;max-width:68ch;padding-block:8px}
+.hero h1{font-size:clamp(34px,5vw,48px)}
+.hero .lede{font-size:17px;color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600}
+input[type=text],select,textarea{border:1px solid var(--line);background:var(--paper);border-radius:var(--r);padding:8px 10px;width:100%;font-weight:400;font-size:15px}
+textarea{min-height:70px;resize:vertical}
+.conds{display:grid;gap:10px}
+.cond{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);text-align:left;cursor:pointer;width:100%}
+.cond:hover{border-color:var(--accent)}
+.cond b{font-size:15px}
+.cond span{grid-column:2;font-size:13px;color:var(--muted)}
+.glyph{grid-row:span 2;width:30px;height:30px;border-radius:7px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--f-mono);font-size:13px;font-weight:500}
+.principles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.principles div{display:grid;gap:4px;padding-top:12px;border-top:2px solid var(--accent)}
+.principles b{font-size:14px}
+.principles p{font-size:13px;color:var(--muted)}
+.sessions{display:grid;gap:6px}
+.sess{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 10px;border-radius:var(--r);background:var(--paper)}
+
+/* Desk */
+.desk{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start;position:relative}
+@media (max-width:820px){.desk{grid-template-columns:minmax(0,1fr)}}
+.taskcard{position:sticky;top:calc(env(safe-area-inset-top,0px) + 70px);display:grid;gap:14px}
+@media (max-width:820px){.taskcard{position:static}}
+.taskcard .body{font-size:16px;line-height:1.55}
+.taskcard .body strong{font-weight:700}
+.tasklist{display:grid;gap:4px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--muted)}
+.tasklist li{display:flex;gap:8px;align-items:center}
+.tasklist i{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.tasklist li.done i{background:var(--accent)}
+.tasklist li.now{color:var(--ink);font-weight:600}
+.tasklist li.now i{background:var(--warn)}
+.tabs{display:flex;gap:4px;background:var(--sunken);padding:4px;border-radius:10px}
+.tabs button{flex:1;border:0;background:transparent;padding:7px 6px;border-radius:7px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12px}
+.log li{display:flex;gap:8px}
+.log time{color:var(--muted);font-family:var(--f-mono);flex:none}
+
+.roster{padding:0;overflow:hidden}
+.roster-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--line)}
+.roster-head h2{font-size:20px;margin-right:auto}
+.count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:620px}
+th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--paper)}
+td:first-child,th:first-child{padding-left:20px}
+td:last-child,th:last-child{padding-right:16px;text-align:right}
+tbody tr:hover{background:var(--paper)}
+tr.fresh{animation:fresh 1.6s ease-out}
+@keyframes fresh{from{background:var(--ok-soft)}to{background:transparent}}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok)}
+.chip.new{background:var(--warn-soft);color:var(--warn)}
+.statusline{display:flex;gap:8px;align-items:center;padding:10px 20px;font-size:13px;color:var(--muted);background:var(--paper);min-height:42px}
+.statusline .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.statusline.st-del .dot{background:var(--danger)}
+.statusline.st-res .dot{background:var(--ok)}
+.empty{padding:28px 20px;color:var(--muted)}
+.flash{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--paper) 70%,transparent);z-index:5;border-radius:12px}
+.flash div{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:12px;padding:16px 24px;font-weight:600;color:var(--ok)}
+
+/* Toast */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:40;width:min(460px,calc(100vw - 32px));background:var(--toast-bg);color:var(--toast-fg);border-radius:10px;border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
+.toast-in{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 16px}
+.toast .msg{flex:1;min-width:0;font-size:14px}
+.toast .secs{font-family:var(--f-mono);font-size:12px;opacity:.7;font-variant-numeric:tabular-nums}
+.toast button{border:0;background:transparent;color:var(--toast-act);font-weight:700;font-size:14px;padding:6px 10px;border-radius:6px;cursor:pointer;text-transform:uppercase;letter-spacing:.05em}
+.toast button:hover{background:rgba(127,127,127,.25)}
+.toast .bar{height:3px;background:rgba(127,127,127,.3)}
+.toast .bar i{display:block;height:100%;background:var(--toast-act);width:100%;transform-origin:left}
+
+/* Modal */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:50;display:grid;place-items:center;padding:16px}
+.modal{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;display:grid;gap:16px;padding:22px}
+.modal.wide{width:min(720px,100%)}
+.modal h3{font-size:22px}
+.modal .actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.reccard{display:grid;gap:2px;padding:12px 14px;border-radius:var(--r);background:var(--danger-soft);border-left:3px solid var(--danger)}
+.reccard b{font-size:16px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.formgrid .full{grid-column:1/-1}
+@media (max-width:480px){.formgrid{grid-template-columns:1fr}}
+.err{color:var(--danger);font-size:13px;font-weight:600}
+
+/* Smart Guard */
+.guard-eyebrow{color:var(--warn)}
+.reasons{margin:0;padding:0 0 0 18px;display:grid;gap:6px}
+.reasons li::marker{color:var(--warn)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:480px){.pair{grid-template-columns:1fr}}
+.gcard{display:grid;gap:2px;padding:12px 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--paper)}
+.gcard.pick{background:var(--danger-soft);border-color:var(--danger)}
+.gcard b{font-size:16px}
+.gcard mark{background:var(--warn-soft);color:var(--warn);border-radius:3px;padding:0 1px;font-weight:700}
+
+/* Survey */
+.likert{display:grid;gap:18px}
+.q{display:grid;gap:8px}
+.q p{font-weight:600}
+.scale{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.scale label{display:grid;place-items:center;gap:2px;padding:8px 0;border:1px solid var(--line);border-radius:var(--r);cursor:pointer;font-family:var(--f-mono);font-size:14px;background:var(--paper)}
+.scale input{position:absolute;opacity:0;pointer-events:none}
+.scale label:has(input:checked){background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.scale label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.anchors{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+
+/* Results */
+.metrics{overflow-x:auto}
+.metrics table{min-width:560px}
+.metrics td,.metrics th{text-align:right}
+.metrics td:first-child,.metrics th:first-child{text-align:left}
+.metrics td{font-variant-numeric:tabular-nums}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.chart{display:grid;gap:8px}
+.chart h3{font-family:var(--f-body);font-size:14px;font-weight:600}
+.chart svg{width:100%;height:auto;display:block}
+textarea.out{font-family:var(--f-mono);font-size:12px;min-height:140px;background:var(--paper)}
+.note{font-size:13px;color:var(--muted)}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+
+@media (prefers-reduced-motion: reduce){tr.fresh{animation:none}}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div id="toast" class="toast" hidden role="status" aria-live="polite">
+  <div class="toast-in"><span class="msg"></span><span class="secs"></span><button type="button" data-act="undo">Undo</button></div>
+  <div class="bar"><i></i></div>
+</div>
+<div id="modalRoot"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Data ---------- */
+const UNDO_MS = 8000;
+const TERM = 'Fall 2026';
+const CONDS = {
+  immediate: { label: 'Immediate delete', glyph: 'Del', blurb: 'Clicking Delete removes the registration at once. There is no prompt and no undo. To fix a mistake you must re-enter the registration from the paper roster.' },
+  confirm:   { label: 'Confirmation dialog', glyph: '?', blurb: 'Clicking Delete opens a dialog that names the student and asks you to confirm. Once you confirm, it cannot be undone.' },
+  undo:      { label: 'Undo', glyph: '↶', blurb: 'Clicking Delete removes the registration and shows an Undo button for 8 seconds. Ctrl+Z (or ⌘Z) also works while it is showing.' },
+  guard:     { label: 'Smart Guard', glyph: 'SG', blurb: 'Deletes go through at once with Undo, unless a delete looks risky: a look-alike name, a click right after the list moved, or a record you just restored. Then it pauses, says why, and offers the student you probably meant.' }
+};
+const COND_KEYS = ['immediate', 'confirm', 'undo', 'guard'];
+const TAB_LABEL = { immediate: 'Immediate', confirm: 'Confirm', undo: 'Undo', guard: 'Guard' };
+const S = (first, last, id, course) => ({ first, last, id, course, term: TERM });
+
+// One roster per round position, so the participant never repeats the same names.
+// Each roster has a near-identical "twin" (adjacent when sorted) to invite a realistic slip.
+const SETS = [
+  { name: 'Roster A', students: [
+      S('Aisha','Rahman','112408315','CSE 316'), S('Daniel','Okafor','112377902','AMS 310'),
+      S('Priya','Shah','112451067','CSE 310'),   S('Priya','Shaw','112451076','CSE 310'),
+      S('Marco','Bellini','112290554','ISE 305'), S('Hannah','Kim','112503118','CSE 320'),
+      S('Arjun','Mehta','112336741','CSE 214'),  S('Sofia','Alvarez','112419260','PHY 131'),
+      S('Ethan','Brooks','112288593','CSE 316'), S('Mei','Lin','112472830','MAT 211'),
+      S('Noah','Fischer','112361447','ECO 108'), S('Leila','Haddad','112395271','CSE 373') ],
+    tasks: [ { type:'delete', target:'112288593' }, { type:'delete', target:'112451067', twin:'112451076' },
+             { type:'delete', target:'112336741' }, { type:'restore', target:'112336741' },
+             { type:'delete', target:'112472830' } ] },
+  { name: 'Roster B', students: [
+      S('Olivia','Grant','112584210','CSE 214'), S('Kevin','Zhou','112617345','CSE 305'),
+      S('Kevin','Zhao','112617354','CSE 305'),   S('Fatima','Noor','112598723','BIO 202'),
+      S('Lucas','Moreau','112530618','CSE 316'), S('Grace','Adeyemi','112566091','AMS 301'),
+      S('Ryan','Patel','112612487','CSE 320'),   S('Elena','Petrova','112547302','MAT 310'),
+      S('Tomás','Rivera','112589664','ISE 340'), S('Yuki','Tanaka','112604975','CSE 373'),
+      S('Ben','Carter','112551830','PHY 132'),   S('Nadia','Hussain','112593146','CSE 310') ],
+    tasks: [ { type:'delete', target:'112584210' }, { type:'delete', target:'112617345', twin:'112617354' },
+             { type:'delete', target:'112598723' }, { type:'restore', target:'112598723' },
+             { type:'delete', target:'112612487' } ] },
+  { name: 'Roster C', students: [
+      S('Sarah','Cohen','112702563','CSE 316'),  S('Sara','Cohen','112702536','CSE 316'),
+      S('Michael','Osei','112688410','CSE 320'), S('Isabel','Duarte','112715284','AMS 310'),
+      S('Wei','Zhang','112693857','CSE 214'),    S('Chloe','Martin','112721039','ISE 305'),
+      S('Omar','Farouk','112706612','CSE 373'),  S('Ana','Lima','112684975','MAT 211'),
+      S('Jacob','Stein','112698321','ECO 108'),  S('Riya','Nair','112710746','CSE 310'),
+      S('Liam',"O'Connor",'112690158','PHY 131'), S('Zara','Ahmed','112717402','BIO 202') ],
+    tasks: [ { type:'delete', target:'112688410' }, { type:'delete', target:'112702563', twin:'112702536' },
+             { type:'delete', target:'112715284' }, { type:'restore', target:'112715284' },
+             { type:'delete', target:'112693857' } ] },
+  { name: 'Roster D', students: [
+      S('Grace','Liu','112812950','CSE 214'),     S('Danielle','Park','112806417','CSE 316'),
+      S('Daniel','Park','112806471','CSE 316'),   S('Hassan','Ali','112795368','AMS 310'),
+      S('Emma','Novak','112821634','CSE 320'),    S('Victor','Huang','112798205','ISE 305'),
+      S('Amara','Obi','112817749','MAT 211'),     S('Pedro','Santos','112803592','PHY 131'),
+      S('Ines','Costa','112809183','CSE 373'),    S('Jake','Morris','112794826','ECO 108'),
+      S('Sana','Iqbal','112815037','BIO 202'),    S('Felix','Wagner','112800664','CSE 310') ],
+    tasks: [ { type:'delete', target:'112812950' }, { type:'delete', target:'112806417', twin:'112806471' },
+             { type:'delete', target:'112795368' }, { type:'restore', target:'112795368' },
+             { type:'delete', target:'112821634' } ] }
+];
+
+const SURVEY = [
+  { key:'satisfaction', text:'Deleting registrations this way was satisfying to use.' },
+  { key:'confidence',   text:'I felt confident I was deleting the right record.' },
+  { key:'control',      text:'I felt in control and able to fix my mistakes.' },
+  { key:'visibility',   text:'I could always tell what the system had just done.' }
+];
+
+/* ---------- Helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const fmtId = id => String(id).replace(/^(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
+const fullName = r => r.first + ' ' + r.last;
+const clock = d => new Date(d).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+const secs = ms => ms == null ? null : Math.round(ms / 100) / 10;
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const fmt = (v, d = 1) => v == null || Number.isNaN(v) ? '–' : Number(v).toFixed(d);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const perms = (a) => a.length <= 1 ? [a] : a.flatMap((x, i) => perms(a.filter((_, j) => j !== i)).map(p => [x, ...p]));
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('action-recovery-sessions') || '[]'); } catch (e) { return []; } },
+  set(v) { try { localStorage.setItem('action-recovery-sessions', JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+};
+
+/* ---------- State ---------- */
+let mode = 'home';     // home | intro | task | survey | final | results | sandbox
+let run = null;        // the study session in progress
+let desk = null;       // the roster being worked on (study round or sandbox)
+let cur = null;        // current task measurement
+let busy = false;      // true during the "task complete" pause
+let shownRun = null;   // session shown on the results screen
+let lastStatus = null;
+let toastTimer = null;
+let quitArmed = false;
+
+function makeDesk(cond, set, study) {
+  return {
+    cond, set, study,
+    records: set.students.map(s => ({ ...s, state: 'active' })),
+    pending: null,          // { id, at, expires } for the Undo condition
+    openErrors: {},         // id -> time a non-target record was removed
+    log: []
+  };
+}
+const rec = id => desk.records.find(r => r.id === id);
+
+function logEvent(type, id, detail = '') {
+  const e = { t: Date.now(), type, id: id || '', detail };
+  desk.log.unshift(e);
+  if (run && desk.study) run.events.push({ ...e, cond: desk.cond, position: run.pos + 1, task: cur ? cur.i + 1 : '' });
+}
+
+/* ---------- Deletion and recovery ---------- */
+function requestDelete(id) {
+  if (busy) return;
+  const r = rec(id);
+  if (!r || r.state !== 'active') return;
+  if (cur) cur.deleteClicks++;
+  if (desk.cond === 'confirm') return openConfirm(r);
+  if (desk.cond === 'guard') {
+    const reasons = riskOf(r);
+    if (reasons.length) return openGuard(r, reasons);
+    logEvent('guard-passed', r.id, fullName(r));
+    return undoableDelete(r);
+  }
+  if (desk.cond === 'undo') return undoableDelete(r);
+  r.state = 'deleted';
+  removed(r);
+}
+
+function undoableDelete(r) {
+  commitPending();
+  r.state = 'pending';
+  desk.pending = { id: r.id, at: performance.now(), expires: performance.now() + UNDO_MS };
+  removed(r);
+  showToast();
+}
+
+/* ---------- Smart Guard: risk check ---------- */
+function lev(a, b) {
+  a = a.toLowerCase(); b = b.toLowerCase();
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+const idDiff = (a, b) => [...a].filter((c, i) => c !== b[i]).length;
+const looksAlike = (a, b) => lev(fullName(a), fullName(b)) <= 2 || a.last.toLowerCase() === b.last.toLowerCase() || idDiff(a.id, b.id) <= 2;
+
+function riskOf(r) {
+  const t = performance.now(), out = [];
+  const twin = desk.records.find(o => o !== r && o.state === 'active' && looksAlike(o, r));
+  if (twin) out.push({ kind: 'lookalike', twin, text: `${fullName(r)} looks like ${fullName(twin)}${twin.course === r.course ? ', who is in the same course' : ''}. Check the name and ID.` });
+  if (desk.lastShift && t - desk.lastShift < 900) out.push({ kind: 'hasty', text: `The list changed ${((t - desk.lastShift) / 1000).toFixed(1)} s ago, so rows may have moved under your cursor.` });
+  if (r.restoredAt && t - r.restoredAt < 60000) out.push({ kind: 'restored', text: `You restored ${fullName(r)} ${Math.max(1, Math.round((t - r.restoredAt) / 1000))} s ago.` });
+  return out;
+}
+
+// Highlights the part of `text` that differs from `other` (common prefix and suffix left plain).
+function markDiff(text, other) {
+  let p = 0, q = 0;
+  while (p < text.length && p < other.length && text[p] === other[p]) p++;
+  while (q < text.length - p && q < other.length - p && text[text.length - 1 - q] === other[other.length - 1 - q]) q++;
+  const mid = text.slice(p, text.length - q);
+  return esc(text.slice(0, p)) + (mid ? `<mark>${esc(mid)}</mark>` : '') + esc(text.slice(text.length - q));
+}
+
+function openGuard(r, reasons) {
+  const twin = (reasons.find(x => x.kind === 'lookalike') || {}).twin;
+  if (cur) cur.guardShown++;
+  logEvent('guard-shown', r.id, reasons.map(x => x.kind).join('+'));
+  const card = (x, other, cls) => `<div class="gcard ${cls}"><span class="eyebrow">${cls === 'pick' ? 'You clicked' : 'Look-alike'}</span>
+    <b>${other ? markDiff(fullName(x), fullName(other)) : esc(fullName(x))}</b>
+    <span class="mono">ID ${other ? markDiff(fmtId(x.id), fmtId(other.id)) : fmtId(x.id)}</span><span>${esc(x.course)}</span></div>`;
+  openModal(`
+    <div class="stack" style="gap:4px"><p class="eyebrow guard-eyebrow">Smart Guard paused this delete</p><h3>Is this the right student?</h3></div>
+    <ul class="reasons">${reasons.map(x => `<li>${esc(x.text)}</li>`).join('')}</ul>
+    ${twin ? `<div class="pair">${card(r, twin, 'pick')}${card(twin, r, 'alt')}</div>` : ''}
+    <p class="muted" style="font-size:13px">${twin ? 'Whichever you delete' : 'If you delete it'}, you can undo it for 8 seconds.</p>
+    <div class="actions">
+      <button class="btn" type="button" data-act="guard-cancel">Cancel</button>
+      ${twin ? `<button class="btn" type="button" data-act="guard-alt" data-id="${r.id}" data-alt="${twin.id}">Delete ${esc(fullName(twin))} instead</button>` : ''}
+      <button class="btn danger" type="button" data-act="guard-ok" data-id="${r.id}">Delete ${esc(fullName(r))}</button>
+    </div>`, { wide: !!twin, focus: '[data-act=guard-cancel]', onCancel: () => guardStopped(r, 'guard-cancelled') });
+}
+
+function guardStopped(r, type) {
+  logEvent(type, r.id, fullName(r));
+  if (type === 'guard-cancelled') setStatus('', `Cancelled deleting ${fullName(r)}. Nothing was changed.`);
+  if (desk.study && cur) {
+    if (type === 'guard-switched') cur.guardSwitched++;
+    const wasWrong = !(cur.type === 'delete' && r.id === cur.target);
+    if (wasWrong) { cur.prevented++; logEvent('slip-prevented', r.id, fullName(r)); }
+  }
+  renderTable();
+}
+
+function removed(r) {
+  logEvent('deleted', r.id, fullName(r));
+  setStatus('del', `Deleted ${fullName(r)} (${r.course}) at ${clock(Date.now())}`);
+  desk.lastShift = performance.now();
+  if (desk.study && cur) {
+    const isTarget = cur.type === 'delete' && r.id === cur.target;
+    if (!isTarget) {
+      cur.wrong++;
+      if (r.id === cur.twin) cur.twinSlip = true;
+      desk.openErrors[r.id] = performance.now();
+      logEvent('wrong-deletion', r.id, fullName(r));
+    }
+  }
+  renderTable();
+  checkDone();
+}
+
+function commitPending() {
+  if (!desk || !desk.pending) return;
+  const r = rec(desk.pending.id);
+  if (r && r.state === 'pending') { r.state = 'deleted'; logEvent('undo-expired', r.id, fullName(r)); }
+  desk.pending = null;
+  hideToast();
+}
+
+function restore(id, how) {
+  const r = rec(id);
+  if (!r || r.state === 'active') return;
+  r.state = 'active';
+  r.fresh = true;
+  r.restoredAt = performance.now();
+  desk.lastShift = performance.now();
+  logEvent('restored', id, `${fullName(r)} via ${how}`);
+  setStatus('res', `Restored ${fullName(r)} (${r.course}) at ${clock(Date.now())}`);
+  if (desk.study && cur) {
+    if (how === 'undo') cur.undoUsed++; else cur.readded++;
+    if (desk.openErrors[id] != null) {
+      cur.recoveries.push(performance.now() - desk.openErrors[id]);
+      delete desk.openErrors[id];
+    }
+  }
+  renderTable();
+  checkDone();
+}
+
+function undo(method) {
+  if (!desk || !desk.pending || busy) return;
+  const id = desk.pending.id;
+  desk.pending = null;
+  hideToast();
+  restore(id, 'undo');
+  if (method === 'keys') logEvent('undo-shortcut', id);
+}
+
+/* ---------- Toast ---------- */
+function showToast() {
+  const t = $('#toast');
+  const r = rec(desk.pending.id);
+  t.querySelector('.msg').textContent = `Deleted ${fullName(r)} · ${r.course}`;
+  t.hidden = false;
+  const bar = t.querySelector('.bar i');
+  bar.style.transition = 'none';
+  bar.style.transform = 'scaleX(1)';
+  void bar.offsetWidth;
+  bar.style.transition = `transform ${UNDO_MS}ms linear`;
+  bar.style.transform = 'scaleX(0)';
+  clearInterval(toastTimer);
+  const tick = () => {
+    if (!desk || !desk.pending) return clearInterval(toastTimer);
+    const left = desk.pending.expires - performance.now();
+    if (left <= 0) { clearInterval(toastTimer); commitPending(); renderTable(); return; }
+    t.querySelector('.secs').textContent = Math.ceil(left / 1000) + 's';
+  };
+  tick();
+  toastTimer = setInterval(tick, 200);
+}
+function hideToast() { clearInterval(toastTimer); $('#toast').hidden = true; }
+
+/* ---------- Modals ---------- */
+let modalReturn = null;
+let modalCancel = null;
+function openModal(html, { wide = false, focus, onCancel } = {}) {
+  modalReturn = document.activeElement;
+  modalCancel = onCancel || null;
+  $('#modalRoot').innerHTML = `<div class="scrim" data-scrim><div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
+  const f = focus ? $(focus, $('#modalRoot')) : $('#modalRoot button');
+  if (f) f.focus();
+}
+function closeModal(cancelled) {
+  const cb = modalCancel;
+  $('#modalRoot').innerHTML = '';
+  modalCancel = null;
+  if (modalReturn && document.contains(modalReturn)) modalReturn.focus();
+  if (cancelled && cb) cb();
+}
+
+function openConfirm(r) {
+  const shownAt = performance.now();
+  openModal(`
+    <h3>Delete this registration?</h3>
+    <div class="reccard"><b>${esc(fullName(r))}</b><span class="mono">ID ${fmtId(r.id)}</span><span>${esc(r.course)} · ${esc(r.term)}</span></div>
+    <p class="muted">This removes the student from ${esc(r.course)}. You can't undo this.</p>
+    <div class="actions">
+      <button class="btn" type="button" data-act="confirm-cancel">Cancel</button>
+      <button class="btn danger" type="button" data-act="confirm-ok" data-id="${r.id}">Delete registration</button>
+    </div>`, { focus: '[data-act=confirm-cancel]', onCancel: () => cancelConfirm(r, shownAt) });
+}
+function cancelConfirm(r, shownAt) {
+  logEvent('confirm-cancelled', r.id, fullName(r));
+  setStatus('', `Cancelled deleting ${fullName(r)}. Nothing was changed.`);
+  if (desk.study && cur) {
+    cur.cancels++;
+    const wasWrong = !(cur.type === 'delete' && r.id === cur.target);
+    if (wasWrong) { cur.prevented++; logEvent('slip-prevented', r.id, fullName(r)); }
+  }
+  renderTable();
+}
+
+function openRoster() {
+  if (cur) cur.rosterOpened++;
+  logEvent('roster-opened');
+  const rows = desk.set.students.slice().sort(byName).map(s =>
+    `<tr><td>${esc(fullName(s))}</td><td class="mono">${fmtId(s.id)}</td><td>${esc(s.course)}</td><td>${esc(s.term)}</td></tr>`).join('');
+  openModal(`
+    <div class="stack" style="gap:4px"><p class="eyebrow">Paper copy · printed Aug 28</p><h3>${esc(desk.set.name)}: original roster</h3></div>
+    <p class="muted">The registrar's printed list from before any changes. Use it to re-enter a registration by hand.</p>
+    <div class="tablewrap"><table><thead><tr><th>Student</th><th>ID</th><th>Course</th><th>Term</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="actions"><button class="btn" type="button" data-act="modal-close">Close</button></div>`, { wide: true });
+}
+
+function openAdd() {
+  if (busy) return;
+  logEvent('add-form-opened');
+  const courses = [...new Set(desk.set.students.map(s => s.course))].sort();
+  openModal(`
+    <h3>Add a registration</h3>
+    <form id="addForm" class="formgrid" novalidate>
+      <label class="f full">Student ID <input type="text" id="fId" inputmode="numeric" autocomplete="off" placeholder="9 digits, e.g. 112 345 678"></label>
+      <label class="f">First name <input type="text" id="fFirst" autocomplete="off"></label>
+      <label class="f">Last name <input type="text" id="fLast" autocomplete="off"></label>
+      <label class="f">Course <select id="fCourse"><option value="">Choose a course</option>${courses.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
+      <label class="f">Term <select id="fTerm"><option>${TERM}</option></select></label>
+      <p class="err full" id="fErr" hidden></p>
+      <div class="actions full">
+        <button class="btn" type="button" data-act="modal-close">Cancel</button>
+        <button class="btn primary" type="submit">Add registration</button>
+      </div>
+    </form>`, { focus: '#fId' });
+}
+function submitAdd() {
+  const id = $('#fId').value.replace(/\D/g, '');
+  const first = $('#fFirst').value.trim(), last = $('#fLast').value.trim(), course = $('#fCourse').value;
+  const err = $('#fErr');
+  const fail = m => { err.textContent = m; err.hidden = false; };
+  if (id.length !== 9) return fail('Enter the 9-digit student ID.');
+  if (!first || !last) return fail('Enter the student\'s first and last name.');
+  if (!course) return fail('Choose the course.');
+  const r = rec(id);
+  if (r && r.state === 'active') return fail(`${fullName(r)} (${fmtId(id)}) is already registered.`);
+  closeModal(false);
+  if (r) {
+    if (r.state === 'pending') { desk.pending = null; hideToast(); }
+    const typed = `${first} ${last} / ${course}`;
+    if (typed.toLowerCase() !== `${fullName(r)} / ${r.course}`.toLowerCase()) logEvent('readd-mismatch', id, typed);
+    restore(id, 're-entry');
+  } else {
+    desk.records.push({ id, first, last, course, term: TERM, state: 'active', extra: true, fresh: true });
+    if (cur) cur.extraAdded++;
+    logEvent('added-new', id, `${first} ${last}`);
+    setStatus('res', `Added ${first} ${last} (${course}) at ${clock(Date.now())}`);
+    renderTable();
+  }
+}
+
+/* ---------- Study flow ---------- */
+function startStudy(pid, orderChoice) {
+  const order = orderChoice === 'random' ? shuffle(COND_KEYS) : orderChoice.split(',');
+  run = { pid, sessionId: 'S' + Date.now().toString(36).toUpperCase(), startedAt: new Date().toISOString(),
+          order, orderChoice, pos: 0, rounds: [], events: [], final: null };
+  mode = 'intro';
+  render();
+}
+
+function startRound() {
+  const cond = run.order[run.pos];
+  desk = makeDesk(cond, SETS[run.pos], true);
+  run.rounds.push({ cond, roster: SETS[run.pos].name, position: run.pos + 1, tasks: [], survey: null });
+  lastStatus = null;
+  startTask(0);
+}
+
+function startTask(i) {
+  const t = desk.set.tasks[i];
+  cur = { i, type: t.type, target: t.target, twin: t.twin || null, start: performance.now(), startedAt: new Date().toISOString(),
+          wrong: 0, prevented: 0, cancels: 0, recoveries: [], undoUsed: 0, readded: 0, rosterOpened: 0,
+          extraAdded: 0, deleteClicks: 0, twinSlip: false, guardShown: 0, guardSwitched: 0 };
+  busy = false;
+  mode = 'task';
+  render();
+  if (desk.study) logEvent('task-start', t.target, t.type);
+}
+
+function checkDone() {
+  if (!desk || !desk.study || !cur || busy) return;
+  const t = rec(cur.target);
+  const errorsOpen = Object.keys(desk.openErrors).length > 0;
+  const goal = cur.type === 'delete' ? t.state !== 'active' : t.state === 'active';
+  if (goal && !errorsOpen) finishTask(false);
+}
+
+function finishTask(skipped) {
+  cur.durationMs = performance.now() - cur.start;
+  cur.skipped = skipped;
+  cur.unrecovered = Object.keys(desk.openErrors).length;
+  desk.openErrors = {};
+  run.rounds[run.pos].tasks.push(cur);
+  logEvent(skipped ? 'task-skipped' : 'task-complete', cur.target, (secs(cur.durationMs)) + 's');
+  busy = true;
+  const flash = document.createElement('div');
+  flash.className = 'flash';
+  flash.innerHTML = `<div>${skipped ? 'Task skipped' : 'Task complete'}</div>`;
+  $('.desk')?.appendChild(flash);
+  setTimeout(() => {
+    const next = cur.i + 1;
+    if (next < desk.set.tasks.length) startTask(next);
+    else endRound();
+  }, 900);
+}
+
+function endRound() {
+  commitPending();
+  cur = null;
+  busy = false;
+  mode = 'survey';
+  render();
+}
+
+function submitSurvey(form) {
+  const answers = {};
+  for (const q of SURVEY) {
+    const v = form.querySelector(`input[name=${q.key}]:checked`);
+    if (!v) { $('#sErr').hidden = false; $('#sErr').textContent = 'Answer all four statements to continue.'; return; }
+    answers[q.key] = Number(v.value);
+  }
+  answers.comment = $('#sComment').value.trim();
+  run.rounds[run.pos].survey = answers;
+  run.pos++;
+  mode = run.pos < run.order.length ? 'intro' : 'final';
+  render();
+}
+
+function submitFinal() {
+  const rank = COND_KEYS.map((_, i) => $('#r' + (i + 1)).value);
+  if (rank.some(v => !v) || new Set(rank).size !== COND_KEYS.length) { $('#fnErr').hidden = false; $('#fnErr').textContent = 'Rank each method once, from first to last.'; return; }
+  run.final = { rank, why: $('#fnWhy').value.trim() };
+  run.finishedAt = new Date().toISOString();
+  delete run.pos;
+  const all = store.get(); all.unshift(run); store.set(all);
+  shownRun = run; run = null; desk = null;
+  mode = 'results';
+  render();
+}
+
+/* ---------- Metrics ---------- */
+function summarize(session) {
+  return COND_KEYS.map(cond => {
+    const r = session.rounds.find(x => x.cond === cond);
+    if (!r) return null;
+    const ts = r.tasks;
+    const restoreTask = ts.find(t => t.type === 'restore');
+    const recov = ts.flatMap(t => t.recoveries);
+    const rankPos = session.final ? session.final.rank.indexOf(cond) + 1 : null;
+    return {
+      cond, position: r.position, roster: r.roster,
+      totalS: ts.reduce((a, t) => a + t.durationMs, 0) / 1000,
+      meanDeleteS: mean(ts.filter(t => t.type === 'delete').map(t => t.durationMs / 1000)),
+      wrong: ts.reduce((a, t) => a + t.wrong, 0),
+      prevented: ts.reduce((a, t) => a + t.prevented, 0),
+      guardShown: ts.reduce((a, t) => a + (t.guardShown || 0), 0),
+      errRecoveryS: recov.length ? mean(recov) / 1000 : null,
+      restoreS: restoreTask ? restoreTask.durationMs / 1000 : null,
+      unrecovered: ts.reduce((a, t) => a + t.unrecovered, 0),
+      skipped: ts.filter(t => t.skipped).length,
+      survey: r.survey || {}, rank: rankPos
+    };
+  }).filter(Boolean);
+}
+
+function toCSV(session) {
+  const head = ['participant','session','started','position','condition','roster','task','task_type','target_id','duration_s','wrong_deletions','twin_slip','prevented_slips','dialog_cancels','guard_shown','guard_switched','error_recovery_s','unrecovered_errors','undo_used','re_entered','roster_opened','skipped','satisfaction','confidence','control','visibility','preference_rank'];
+  const lines = [head.join(',')];
+  const q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  for (const r of session.rounds) {
+    const rank = session.final ? session.final.rank.indexOf(r.cond) + 1 : '';
+    for (const t of r.tasks) {
+      lines.push([session.pid, session.sessionId, session.startedAt, r.position, r.cond, r.roster, t.i + 1, t.type, t.target,
+        fmt(t.durationMs / 1000, 2), t.wrong, t.twinSlip ? 1 : 0, t.prevented, t.cancels, t.guardShown || 0, t.guardSwitched || 0,
+        t.recoveries.length ? fmt(mean(t.recoveries) / 1000, 2) : '', t.unrecovered, t.undoUsed, t.readded, t.rosterOpened, t.skipped ? 1 : 0,
+        r.survey?.satisfaction ?? '', r.survey?.confidence ?? '', r.survey?.control ?? '', r.survey?.visibility ?? '', rank].map(q).join(','));
+    }
+  }
+  return lines.join('\n');
+}
+
+let dlNs;
+async function download(name, text, type) {
+  const note = $('#copyNote');
+  if (window.claude && window.claude.use) {
+    if (dlNs === undefined) { try { dlNs = await window.claude.use('downloads'); } catch (e) { dlNs = null; } }
+    if (dlNs) {
+      try { await dlNs.save({ filename: name, data: text }); if (note) note.textContent = 'Saved ' + name + '.'; }
+      catch (e) { if (note) note.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'Download unavailable here. Use Copy CSV instead.'; }
+      return;
+    }
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  } catch (e) { /* blocked in some viewers; Copy is the fallback */ }
+}
+
+/* ---------- Rendering ---------- */
+const byName = (a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first);
+
+function header() {
+  let steps = '';
+  if (run && ['intro','task','survey','final'].includes(mode)) {
+    steps = run.order.map((c, i) => {
+      const cls = i < run.pos ? 'done' : (i === run.pos && mode !== 'final' ? 'now' : '');
+      return `<span class="step ${cls}">${i + 1}. ${esc(CONDS[c].label)}</span>`;
+    }).join('') + `<span class="step ${mode === 'final' ? 'now' : ''}">Preference</span>`;
+  }
+  const right = mode === 'home' ? '' : (run
+    ? `<button class="btn ghost small" type="button" data-act="quit">${quitArmed ? 'Click again to quit' : 'Quit study'}</button>`
+    : `<button class="btn ghost small" type="button" data-act="home">Back to start</button>`);
+  return `<header class="top"><div class="top-in">
+    <div class="brand"><b>Registration Desk</b><span>Action Recovery study prototype</span></div>
+    <div class="steps">${steps}</div>${right}</div></header>`;
+}
+
+function render() {
+  quitArmed = false;
+  const app = $('#app');
+  let body = '';
+  if (mode === 'home') body = viewHome();
+  else if (mode === 'intro') body = viewIntro();
+  else if (mode === 'task' || mode === 'sandbox') body = viewDesk();
+  else if (mode === 'survey') body = viewSurvey();
+  else if (mode === 'final') body = viewFinal();
+  else if (mode === 'results') body = viewResults(shownRun);
+  app.innerHTML = header() + `<main>${body}</main>`;
+  if (mode === 'task' || mode === 'sandbox') renderTable();
+  window.scrollTo(0, 0);
+}
+
+function viewHome() {
+  const sessions = store.get();
+  const orderOpts = perms(COND_KEYS).map(p => `<option value="${p.join(',')}">${p.map(c => CONDS[c].label).join(' → ')}</option>`).join('');
+  return `
+  <section class="hero">
+    <p class="eyebrow">HCI project · Error prevention and recovery</p>
+    <h1>Action Recovery</h1>
+    <p class="lede">A student registration desk with four ways to delete a record. Three are the usual ones: immediate delete, a confirmation dialog, and Undo. The fourth, Smart Guard, is new: it lets safe deletes through with Undo and only stops the ones that look like slips. Run the study to time each method, count slips, and measure how long recovery takes.</p>
+  </section>
+  <div class="cols">
+    <form class="panel stack" id="startForm">
+      <h2>Run the study</h2>
+      <p class="muted">Four rounds, one per deletion method, each with five tasks on a fresh roster of 12 students. After each round you rate the method; at the end you rank all four. About 12 minutes.</p>
+      <label class="f">Participant ID <input type="text" id="pid" value="P01" autocomplete="off"></label>
+      <label class="f">Order of methods
+        <select id="order"><option value="random">Random order</option>${orderOpts}</select></label>
+      <div class="row"><button class="btn primary" type="submit">Start study</button></div>
+    </form>
+    <div class="panel stack">
+      <h2>Try a method</h2>
+      <p class="muted">Practice mode. Nothing is timed or saved.</p>
+      <div class="conds">${COND_KEYS.map(c => `
+        <button class="cond" type="button" data-act="sandbox" data-cond="${c}"><span class="glyph">${CONDS[c].glyph}</span><b>${CONDS[c].label}</b><span>${CONDS[c].blurb}</span></button>`).join('')}
+      </div>
+    </div>
+  </div>
+  <section class="panel stack">
+    <h2>Principles in the prototype</h2>
+    <div class="principles">
+      <div><b>Error prevention</b><p>The confirmation dialog names the student and focuses Cancel by default, so a slip is caught before it happens.</p></div>
+      <div><b>User control and freedom</b><p>Undo gives an emergency exit for 8 seconds without asking for permission up front.</p></div>
+      <div><b>Visibility of system status</b><p>A status line reports every change, and the Undo toast shows a countdown of the time left to reverse it.</p></div>
+      <div><b>Error recovery</b><p>Mistakes are recovered by Undo, or, where no undo exists, by re-entering the record from the paper roster.</p></div>
+      <div><b>Adaptive friction (new)</b><p>Smart Guard spends the user's attention only on risky deletes, explains why it paused, and offers the student you probably meant.</p></div>
+    </div>
+  </section>
+  <section class="panel stack">
+    <div class="row" style="justify-content:space-between"><h2>Saved sessions</h2>${sessions.length ? `<button class="btn ghost small" type="button" data-act="clear">Delete all sessions</button>` : ''}</div>
+    ${sessions.length ? `<div class="sessions">${sessions.map((s, i) => `
+      <div class="sess"><span><b>${esc(s.pid)}</b> <span class="mono muted">${esc(s.sessionId)}</span> · ${new Date(s.startedAt).toLocaleString()}</span>
+      <button class="btn small" type="button" data-act="view" data-i="${i}">View results</button></div>`).join('')}</div>`
+      : `<p class="muted">No sessions yet. Finished sessions are saved in this browser and appear here.</p>`}
+  </section>`;
+}
+
+function viewIntro() {
+  const c = run.order[run.pos];
+  return `<section class="panel stack" style="max-width:640px">
+    <p class="eyebrow">Round ${run.pos + 1} of ${run.order.length} · ${esc(SETS[run.pos].name)}</p>
+    <h2 style="font-size:30px">${esc(CONDS[c].label)}</h2>
+    <p>${esc(CONDS[c].blurb)}</p>
+    <p class="muted">You'll get five tasks, one at a time, on a roster of 12 students. Work as you would at a real registrar's desk: quickly, but carefully. Each task ends on its own when the roster is correct. If you delete the wrong student, put them back before you continue.</p>
+    <div class="row"><button class="btn primary" type="button" data-act="start-round">Start round ${run.pos + 1}</button></div>
+  </section>`;
+}
+
+function viewDesk() {
+  let side;
+  if (mode === 'task') {
+    const t = cur;
+    const r = desk.set.students.find(s => s.id === t.target);
+    const who = `<strong>${esc(fullName(r))}</strong> <span class="mono">(ID ${fmtId(r.id)})</span> from ${esc(r.course)}`;
+    const body = t.type === 'delete'
+      ? `Delete the registration for ${who}.`
+      : `The advisor's office says dropping ${who} was a mistake. Put this registration back.`;
+    side = `<aside class="panel taskcard">
+      <p class="eyebrow">Task ${t.i + 1} of ${desk.set.tasks.length} · ${esc(CONDS[desk.cond].label)}</p>
+      <h2>${t.type === 'delete' ? 'Drop a registration' : 'Reverse a drop'}</h2>
+      <p class="body">${body}</p>
+      <ul class="tasklist">${desk.set.tasks.map((x, i) => `<li class="${i < t.i ? 'done' : i === t.i ? 'now' : ''}"><i></i>${x.type === 'delete' ? 'Drop' : 'Reverse drop'}: ${esc(fullName(desk.set.students.find(s => s.id === x.target)))}</li>`).join('')}</ul>
+      <div class="row"><button class="btn ghost small" type="button" data-act="skip">Skip this task</button></div>
+    </aside>`;
+  } else {
+    side = `<aside class="panel taskcard">
+      <p class="eyebrow">Practice mode</p>
+      <div class="tabs" role="group" aria-label="Deletion method">${COND_KEYS.map(c => `<button type="button" data-act="tab" data-cond="${c}" aria-pressed="${desk.cond === c}">${TAB_LABEL[c]}</button>`).join('')}</div>
+      <p class="muted" style="font-size:14px">${esc(CONDS[desk.cond].blurb)}</p>
+      <div class="row"><button class="btn small" type="button" data-act="reset">Reset roster</button></div>
+      <div class="stack" style="gap:6px"><p class="eyebrow">Activity</p><ul class="log" id="log"></ul></div>
+    </aside>`;
+  }
+  return `<div class="desk">${side}
+    <section class="panel roster">
+      <div class="roster-head"><h2>${TERM} registrations</h2><span class="count" id="count"></span>
+        <button class="btn small" type="button" data-act="roster">Paper roster</button>
+        <button class="btn small" type="button" data-act="add">Add registration</button></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Student</th><th>ID</th><th>Course</th><th>Term</th><th>Status</th><th><span class="muted" style="text-transform:none;letter-spacing:0">Action</span></th></tr></thead>
+        <tbody id="tbody"></tbody></table></div>
+      <div class="statusline" id="status" aria-live="polite"></div>
+    </section></div>`;
+}
+
+function setStatus(kind, text) { lastStatus = { kind, text }; }
+
+function renderTable() {
+  const tb = $('#tbody');
+  if (!tb) return;
+  const rows = desk.records.filter(r => r.state === 'active').sort(byName);
+  tb.innerHTML = rows.length ? rows.map(r => `
+    <tr class="${r.fresh ? 'fresh' : ''}"><td><b>${esc(fullName(r))}</b></td><td class="mono">${fmtId(r.id)}</td><td>${esc(r.course)}</td><td>${esc(r.term)}</td>
+    <td><span class="chip ${r.extra ? 'new' : ''}">${r.extra ? 'New' : 'Registered'}</span></td>
+    <td><button class="del" type="button" data-act="del" data-id="${r.id}" aria-label="Delete ${esc(fullName(r))}">Delete</button></td></tr>`).join('')
+    : `<tr><td colspan="6" class="empty">No registrations left. Use Add registration to enter one.</td></tr>`;
+  desk.records.forEach(r => { r.fresh = false; });
+  $('#count').textContent = `${rows.length} student${rows.length === 1 ? '' : 's'}`;
+  const st = $('#status');
+  st.className = 'statusline' + (lastStatus ? (lastStatus.kind === 'del' ? ' st-del' : lastStatus.kind === 'res' ? ' st-res' : '') : '');
+  st.innerHTML = `<span class="dot"></span><span>${esc(lastStatus ? lastStatus.text : `${rows.length} registrations loaded. No changes yet.`)}</span>`;
+  const log = $('#log');
+  if (log) {
+    const labels = { 'deleted':'Deleted', 'restored':'Restored', 'confirm-cancelled':'Cancelled delete', 'undo-expired':'Undo expired', 'added-new':'Added', 'roster-opened':'Opened paper roster', 'add-form-opened':'Opened add form', 'undo-shortcut':'Used Ctrl+Z', 'undo-unavailable':'Tried Ctrl+Z (no undo here)' };
+    const items = desk.log.filter(e => labels[e.type]).slice(0, 8);
+    log.innerHTML = items.length ? items.map(e => `<li><time>${clock(e.t)}</time><span>${labels[e.type]}${e.detail ? ': ' + esc(e.detail) : ''}</span></li>`).join('') : '<li class="muted">Delete a student to see what happens.</li>';
+  }
+}
+
+function viewSurvey() {
+  const c = run.order[run.pos];
+  return `<form class="panel stack" id="surveyForm" style="max-width:720px">
+    <p class="eyebrow">Round ${run.pos + 1} of ${run.order.length} done</p>
+    <h2>How was ${esc(CONDS[c].label.toLowerCase())}?</h2>
+    <p class="muted">Rate each statement from 1 (strongly disagree) to 7 (strongly agree).</p>
+    <div class="likert">${SURVEY.map(q => `
+      <fieldset class="q" style="border:0;padding:0;margin:0"><legend style="padding:0"><p>${esc(q.text)}</p></legend>
+        <div class="scale">${[1,2,3,4,5,6,7].map(v => `<label><input type="radio" name="${q.key}" value="${v}" id="${q.key}${v}">${v}</label>`).join('')}</div>
+        <div class="anchors"><span>Strongly disagree</span><span>Strongly agree</span></div>
+      </fieldset>`).join('')}</div>
+    <label class="f">Anything you noticed? (optional) <textarea id="sComment"></textarea></label>
+    <p class="err" id="sErr" hidden></p>
+    <div class="row"><button class="btn primary" type="submit">${run.pos + 1 < run.order.length ? 'Continue to round ' + (run.pos + 2) : 'Continue to preference'}</button></div>
+  </form>`;
+}
+
+function viewFinal() {
+  const opts = `<option value="">Choose a method</option>` + COND_KEYS.map(c => `<option value="${c}">${CONDS[c].label}</option>`).join('');
+  return `<form class="panel stack" id="finalForm" style="max-width:640px">
+    <p class="eyebrow">Last step</p>
+    <h2>Which method would you want in a real registration system?</h2>
+    <div class="formgrid">
+      ${['First','Second','Third','Fourth'].map((n, i) => `<label class="f">${n} choice <select id="r${i + 1}">${opts}</select></label>`).join('')}
+    </div>
+    <label class="f">Why? (optional) <textarea id="fnWhy"></textarea></label>
+    <p class="err" id="fnErr" hidden></p>
+    <div class="row"><button class="btn primary" type="submit">Finish and see results</button></div>
+  </form>`;
+}
+
+function barChart(title, unit, rows, key) {
+  const W = 420, rowH = 34, padL = 140, padR = 56, H = rows.length * rowH + 8;
+  const max = Math.max(1, ...rows.map(r => r[key] ?? 0));
+  const bars = rows.map((r, i) => {
+    const v = r[key];
+    const w = v == null ? 0 : Math.max(2, (v / max) * (W - padL - padR));
+    const y = 4 + i * rowH;
+    return `<text x="0" y="${y + 20}" font-size="13" fill="var(--ink)">${esc(CONDS[r.cond].label)}</text>
+      <rect x="${padL}" y="${y + 6}" width="${W - padL - padR}" height="20" rx="4" fill="var(--sunken)"></rect>
+      <rect x="${padL}" y="${y + 6}" width="${w}" height="20" rx="4" fill="var(--accent)"></rect>
+      <text x="${padL + w + 6}" y="${y + 20}" font-size="12" fill="var(--muted)" font-family="var(--f-mono)">${v == null ? 'n/a' : fmt(v) + unit}</text>`;
+  }).join('');
+  return `<div class="chart"><h3>${esc(title)}</h3><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${bars}</svg></div>`;
+}
+
+function viewResults(s) {
+  if (!s) return '';
+  const sum = summarize(s);
+  const row = (label, f) => `<tr><td>${label}</td>${sum.map(r => `<td>${f(r)}</td>`).join('')}</tr>`;
+  const csv = toCSV(s);
+  return `
+  <section class="hero" style="max-width:none">
+    <p class="eyebrow">Results · ${esc(s.pid)} · <span class="mono">${esc(s.sessionId)}</span> · ${new Date(s.startedAt).toLocaleString()}</p>
+    <h1 style="font-size:36px">Session results</h1>
+    <p class="muted">Order: ${s.order.map(c => CONDS[c].label).join(' → ')}${s.orderChoice === 'random' ? ' (random)' : ''}</p>
+  </section>
+  <section class="panel stack">
+    <div class="charts">
+      ${barChart('Total time for five tasks', ' s', sum, 'totalS')}
+      ${barChart('Time to reverse the mistaken drop (task 4)', ' s', sum, 'restoreS')}
+    </div>
+  </section>
+  <section class="panel stack">
+    <h2>By method</h2>
+    <div class="metrics"><table>
+      <thead><tr><th>Measure</th>${sum.map(r => `<th>${esc(CONDS[r.cond].label)}</th>`).join('')}</tr></thead>
+      <tbody>
+        ${row('Round position', r => r.position)}
+        ${row('Total task time (s)', r => fmt(r.totalS))}
+        ${row('Mean time per drop (s)', r => fmt(r.meanDeleteS))}
+        ${row('Wrong deletions', r => r.wrong)}
+        ${row('Slips stopped', r => r.cond === 'confirm' || r.cond === 'guard' ? r.prevented : '–')}
+        ${row('Times Smart Guard paused', r => r.cond === 'guard' ? r.guardShown : '–')}
+        ${row('Mean error recovery (s)', r => fmt(r.errRecoveryS))}
+        ${row('Reverse-a-drop task (s)', r => fmt(r.restoreS))}
+        ${row('Unrecovered errors', r => r.unrecovered)}
+        ${row('Skipped tasks', r => r.skipped)}
+        ${SURVEY.map(q => row(q.key[0].toUpperCase() + q.key.slice(1) + ' (1–7)', r => r.survey[q.key] ?? '–')).join('')}
+        ${row('Preference rank', r => r.rank ? `<span class="pill">#${r.rank}</span>` : '–')}
+      </tbody></table></div>
+    ${s.final?.why ? `<p><b>Why:</b> ${esc(s.final.why)}</p>` : ''}
+    ${s.rounds.filter(r => r.survey?.comment).map(r => `<p><b>${esc(CONDS[r.cond].label)}:</b> ${esc(r.survey.comment)}</p>`).join('')}
+  </section>
+  <section class="panel stack">
+    <h2>Export</h2>
+    <p class="note">One row per task, with the round's ratings and the preference rank repeated on each row. The JSON file also holds the full event log.</p>
+    <div class="row">
+      <button class="btn primary" type="button" data-act="csv">Download CSV</button>
+      <button class="btn" type="button" data-act="copy">Copy CSV</button>
+      <button class="btn" type="button" data-act="json">Download JSON</button>
+      <span class="note" id="copyNote"></span>
+    </div>
+    <textarea class="out" id="csvOut" readonly aria-label="CSV data">${esc(csv)}</textarea>
+    <p class="note">If a download doesn't start in your viewer, use Copy CSV and paste into a spreadsheet.</p>
+  </section>`;
+}
+
+/* ---------- Events ---------- */
+const actions = {
+  home() { commitPending(); desk = null; cur = null; mode = 'home'; render(); },
+  quit(b) {
+    if (!quitArmed) { quitArmed = true; b.textContent = 'Click again to quit'; return; }
+    commitPending(); run = null; desk = null; cur = null; busy = false; mode = 'home'; render();
+  },
+  sandbox(b) { desk = makeDesk(b.dataset.cond, SETS[0], false); cur = null; lastStatus = null; mode = 'sandbox'; render(); },
+  tab(b) { commitPending(); desk.cond = b.dataset.cond; lastStatus = null; render(); },
+  reset() { const c = desk.cond; commitPending(); desk = makeDesk(c, SETS[0], false); lastStatus = null; render(); },
+  'start-round'() { startRound(); },
+  del(b) { requestDelete(b.dataset.id); },
+  undo() { undo('button'); },
+  roster() { openRoster(); },
+  add() { openAdd(); },
+  skip() { if (!busy) { commitPending(); finishTask(true); } },
+  'confirm-ok'(b) { const r = rec(b.dataset.id); closeModal(false); r.state = 'deleted'; removed(r); },
+  'confirm-cancel'() { closeModal(true); },
+  'guard-cancel'() { closeModal(true); },
+  'guard-ok'(b) { const r = rec(b.dataset.id); closeModal(false); logEvent('guard-confirmed', r.id, fullName(r)); undoableDelete(r); },
+  'guard-alt'(b) { const r = rec(b.dataset.id), alt = rec(b.dataset.alt); closeModal(false); guardStopped(r, 'guard-switched'); if (cur) cur.deleteClicks++; undoableDelete(alt); },
+  'modal-close'() { closeModal(true); },
+  view(b) { shownRun = store.get()[Number(b.dataset.i)]; mode = 'results'; render(); },
+  clear(b) {
+    if (b.dataset.armed) { store.set([]); render(); return; }
+    b.dataset.armed = '1'; b.textContent = 'Click again to delete all';
+  },
+  csv() { download(`action-recovery-${shownRun.pid}-${shownRun.sessionId}.csv`, toCSV(shownRun), 'text/csv'); },
+  json() { download(`action-recovery-${shownRun.pid}-${shownRun.sessionId}.json`, JSON.stringify(shownRun, null, 2), 'application/json'); },
+  copy() {
+    const ta = $('#csvOut'), note = $('#copyNote');
+    const done = () => { note.textContent = 'Copied.'; };
+    const fallback = () => { ta.focus(); ta.select(); note.textContent = 'Selected. Press Ctrl+C (⌘C) to copy.'; };
+    try { navigator.clipboard.writeText(ta.value).then(done, fallback); } catch (e) { fallback(); }
+  }
+};
+
+document.addEventListener('click', e => {
+  if (e.target.matches('[data-scrim]')) { closeModal(true); return; }
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const fn = actions[b.dataset.act];
+  if (fn) fn(b, e);
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const id = e.target.id;
+  if (id === 'startForm') startStudy(($('#pid').value.trim() || 'P01'), $('#order').value);
+  else if (id === 'addForm') submitAdd();
+  else if (id === 'surveyForm') submitSurvey(e.target);
+  else if (id === 'finalForm') submitFinal();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#modalRoot').innerHTML) { e.preventDefault(); closeModal(true); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && desk && (mode === 'task' || mode === 'sandbox')) {
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    e.preventDefault();
+    if (desk.pending) undo('keys');
+    else { logEvent('undo-unavailable'); renderTable(); }
+  }
+});
+
+render();
+})();
+</script>
+</body>
+</html>
