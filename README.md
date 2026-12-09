@@ -21,7 +21,7 @@ Everyone has deleted the wrong thing at least once. Interfaces usually guard des
 
 | Item | Where |
 | --- | --- |
-| Demo video (3 min) | _add your video link here_ |
+| Demo video (3 min) | _https://drive.google.com/file/d/1ENYwiejbhlNnIquVCNFN3UUDxagY2XEb/view?usp=sharing_ |
 | Source code | this repository (see [Code structure](#code-structure)) |
 | Revised presentation slides | [`docs/slides/Action-Recovery-Slides-Revised.pptx`](docs/slides/Action-Recovery-Slides-Revised.pptx) |
 | Research report | [`docs/report/Action-Recovery-Report.pdf`](docs/report/Action-Recovery-Report.pdf) (editable [`.docx`](docs/report/Action-Recovery-Report.docx)) |
